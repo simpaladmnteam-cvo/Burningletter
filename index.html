@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Pinyon+Script&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body {
+            min-height: 100%;
+            background: #0a0806;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            padding: 60px 20px 120px;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        
+        .scene {
+            position: relative;
+            width: 100%;
+            max-width: 580px;
+        }
+        
+        .letter {
+            position: relative;
+            background: linear-gradient(135deg, #f4e4c1 0%, #e8d4a8 25%, #f0e0b8 50%, #e5d0a0 75%, #f2e2bc 100%);
+            padding: 55px 50px;
+            border-radius: 3px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4), 0 0 60px rgba(255,200,100,0.12), inset 0 0 80px rgba(139,90,43,0.08);
+            transform: rotate(-0.3deg);
+        }
+        
+        .poem-line {
+            color: #2c1810;
+            font-size: clamp(0.95rem, 2.3vw, 1.1rem);
+            line-height: 2.1;
+            font-weight: 400;
+            margin-bottom: 0.2em;
+            text-shadow: 0 1px 1px rgba(255,250,240,0.4);
+            transition: opacity 0.3s ease;
+        }
+        
+        .poem-line.break { height: 1.2em; }
+        .poem-line i { font-style: italic; color: #3d221a; }
+        
+        .signature {
+            margin-top: 2.5em;
+            font-family: 'Pinyon Script', cursive;
+            font-size: 1.7rem;
+            color: #3a2518;
+            text-align: right;
+            transition: opacity 0.3s ease;
+        }
+        
+        /* Fire overlay */
+        #fire-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        /* Burn layer - covers burnt area */
+        .burn-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to bottom, 
+                rgba(10,5,2,0.98) 0%, 
+                rgba(30,15,5,0.95) 70%,
+                rgba(60,30,10,0.7) 85%,
+                rgba(100,50,20,0.3) 95%,
+                transparent 100%
+            );
+            height: 0;
+            transition: height 0.1s linear;
+        }
+        
+        /* Fire glow effect */
+        .fire-glow {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(to bottom,
+                transparent 0%,
+                rgba(255,100,30,0.4) 30%,
+                rgba(255,150,50,0.6) 50%,
+                rgba(255,200,100,0.4) 70%,
+                transparent 100%
+            );
+            filter: blur(8px);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .fire-glow.active {
+            opacity: 1;
+            animation: flicker 0.15s infinite alternate;
+        }
+        
+        @keyframes flicker {
+            0% { opacity: 0.7; transform: scaleY(0.95); }
+            100% { opacity: 1; transform: scaleY(1.05); }
+        }
+        
+        /* Ember canvas */
+        #embers {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        /* Status indicator for testing */
+        #status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            color: #666;
+            font-size: 12px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="embers"></canvas>
+    
+    <div class="scene">
+        <div class="letter" id="letter">
+            <div id="fire-overlay">
+                <div class="burn-layer" id="burn-layer"></div>
+                <div class="fire-glow" id="fire-glow"></div>
+            </div>
+            
+            <div class="poem" id="poem">
+                <p class="poem-line">I don't write these things often, that's not really my style</p>
+                <p class="poem-line">But you been on my mind heavy, so let me talk for a while</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">Remember when we used to sneak around just to find the time</p>
+                <p class="poem-line">Being young, being dumb, being free, like the world was mine</p>
+                <p class="poem-line">And yours too, we ain't care who was watching us</p>
+                <p class="poem-line">Just two kids in the night with a little too much trust</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">Late nights in the car with the music real low</p>
+                <p class="poem-line">Your hand close to mine, moving steady and slow</p>
+                <p class="poem-line">We weren't doing nothing important, least that's what they'd say</p>
+                <p class="poem-line">But everything that mattered happened exactly that way</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">I think about the movies we barely even watched</p>
+                <p class="poem-line">Laughing at the parts that weren't funny, we were so lost</p>
+                <p class="poem-line">In whatever we had, in whatever we made</p>
+                <p class="poem-line">You next to me turned any moment to my favorite day</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">And that night you couldn't breathe, I didn't think twice</p>
+                <p class="poem-line">I just moved, I just held you, I just made it right</p>
+                <p class="poem-line">Because losing you was never something I'd allow</p>
+                <p class="poem-line">I had you then, I got you still, I got you now</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">Here's the thing I keep coming back to every night</p>
+                <p class="poem-line">I like our chicky kisses, yeah the small ones feel right</p>
+                <p class="poem-line">The soft ones, the quick ones, the ones that just say</p>
+                <p class="poem-line">I'm here and I'm yours at the end of the day</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">And the other ones too, when we take it real slow</p>
+                <p class="poem-line">When time forgets its job and neither wants to let go</p>
+                <p class="poem-line">When pulling away first feels like losing a game</p>
+                <p class="poem-line">So we stay in that moment and let it burn like a flame</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">I'm not rushing nothing, I'm just speaking my truth</p>
+                <p class="poem-line">When it's 2am and I'm thinking, I'm thinking of you</p>
+                <p class="poem-line">Every time, no exceptions, you the one on my mind</p>
+                <p class="poem-line">The kind of feeling I wasn't even trying to find</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line">This ain't a promise I'm asking you to hold me to</p>
+                <p class="poem-line">It's just the truth getting dressed up for you</p>
+                
+                <p class="poem-line break"></p>
+                
+                <p class="poem-line"><i>Stay a little longer.</i></p>
+                
+                <p class="signature">Bandor</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="status">Loading...</div>
+    
+    <script>
+        var letter = document.getElementById('letter');
+        var burnLayer = document.getElementById('burn-layer');
+        var fireGlow = document.getElementById('fire-glow');
+        var emberCanvas = document.getElementById('embers');
+        var emberCtx = emberCanvas.getContext('2d');
+        var status = document.getElementById('status');
+        
+        var letterHeight = 0;
+        var burnProgress = 0;
+        var isBurning = false;
+        var isHovering = false;
+        var embers = [];
+        
+        // Resize ember canvas
+        function resize() {
+            emberCanvas.width = window.innerWidth;
+            emberCanvas.height = window.innerHeight;
+            letterHeight = letter.offsetHeight;
+            status.textContent = 'Letter height: ' + letterHeight + 'px';
+        }
+        
+        resize();
+        window.addEventListener('resize', resize);
+        
+        // Ember particle
+        function createEmber(x, y) {
+            return {
+                x: x,
+                y: y,
+                size: Math.random() * 3 + 1,
+                speedX: (Math.random() - 0.5) * 2,
+                speedY: -(Math.random() * 2 + 1),
+                life: 1,
+                decay: Math.random() * 0.02 + 0.005,
+                hue: 15 + Math.random() * 30
+            };
+        }
+        
+        // Update and draw embers
+        function updateEmbers() {
+            emberCtx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
+            
+            for (var i = embers.length - 1; i >= 0; i--) {
+                var e = embers[i];
+                e.x += e.speedX;
+                e.y += e.speedY;
+                e.speedY -= 0.02;
+                e.life -= e.decay;
+                
+                if (e.life <= 0) {
+                    embers.splice(i, 1);
+                    continue;
+                }
+                
+                emberCtx.save();
+                emberCtx.globalAlpha = e.life;
+                emberCtx.fillStyle = 'hsl(' + e.hue + ', 100%, 60%)';
+                emberCtx.shadowBlur = 10;
+                emberCtx.shadowColor = 'hsl(' + e.hue + ', 100%, 50%)';
+                emberCtx.beginPath();
+                emberCtx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+                emberCtx.fill();
+                emberCtx.restore();
+            }
+        }
+        
+        // Spawn embers at burn line
+        function spawnEmbers() {
+            if (!isBurning) return;
+            
+            var rect = letter.getBoundingClientRect();
+            var burnY = rect.top + burnProgress;
+            
+            if (Math.random() < 0.3) {
+                var count = Math.floor(Math.random() * 3) + 1;
+                for (var i = 0; i < count; i++) {
+                    embers.push(createEmber(
+                        rect.left + Math.random() * rect.width,
+                        burnY
+                    ));
+                }
+            }
+        }
+        
+        // Update burn effect
+        function updateBurn() {
+            if (!isBurning) return;
+            
+            var speed = isHovering ? 0.3 : 0.8;
+            burnProgress += speed;
+            
+            // Update burn layer height
+            burnLayer.style.height = burnProgress + 'px';
+            
+            // Position fire glow at burn line
+            fireGlow.style.top = (burnProgress - 30) + 'px';
+            
+            // Fade out text lines as they burn
+            var lines = document.querySelectorAll('.poem-line, .signature');
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i];
+                var lineTop = line.offsetTop;
+                
+                if (burnProgress > lineTop) {
+                    var fade = Math.max(0, 1 - (burnProgress - lineTop) / 40);
+                    line.style.opacity = fade;
+                }
+            }
+            
+            // Update status
+            status.textContent = 'Burning: ' + Math.round(burnProgress) + '/' + letterHeight + 'px';
+            
+            // Check if fully burned
+            if (burnProgress >= letterHeight + 50) {
+                letter.style.opacity = '0';
+                letter.style.transition = 'opacity 2s ease';
+                status.textContent = 'Fully burned';
+            }
+        }
+        
+        // Animation loop
+        function animate() {
+            updateBurn();
+            spawnEmbers();
+            updateEmbers();
+            requestAnimationFrame(animate);
+        }
+        
+        // Start animation
+        animate();
+        
+        // Start burning after delay
+        setTimeout(function() {
+            isBurning = true;
+            fireGlow.classList.add('active');
+            status.textContent = 'Burning started!';
+        }, 5000); // 5 seconds for testing, change to 12000 for production
+        
+        // Hover to slow burn
+        letter.addEventListener('mouseenter', function() {
+            isHovering = true;
+        });
+        letter.addEventListener('mouseleave', function() {
+            isHovering = false;
+        });
+        
+        // Remove status indicator after testing
+        // document.getElementById('status').style.display = 'none';
+    </script>
+</body>
+</html>
